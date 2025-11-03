@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air-to-Air Combat RL Training</title>
+    <style>
+        :root {
+            --color-background: #1a1a2e;
+            --color-surface: #16213e;
+            --color-primary: #0f4c75;
+            --color-accent: #3282b8;
+            --color-success: #00d9ff;
+            --color-danger: #ff6b6b;
+            --color-warning: #feca57;
+            --color-text: #eaeaea;
+            --color-text-dim: #95a5a6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--color-background);
+            color: var(--color-text);
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: var(--color-success);
+            font-size: 2.2rem;
+            text-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
+        }
+
+        .controls {
+            background: var(--color-surface);
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .control-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 0.9rem;
+            color: var(--color-text-dim);
+            font-weight: 600;
+        }
+
+        input, select {
+            padding: 10px;
+            background: var(--color-background);
+            border: 2px solid var(--color-primary);
+            border-radius: 6px;
+            color: var(--color-text);
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--color-accent);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(50, 130, 184, 0.4);
+        }
+
+        .btn-stop {
+            background: var(--color-danger);
+            color: white;
+        }
+
+        .btn-stop:hover {
+            background: #ff5252;
+        }
+
+        .btn-export {
+            background: var(--color-success);
+            color: var(--color-background);
+        }
+
+        .btn-export:hover {
+            background: #00c4e6;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--color-surface);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid var(--color-accent);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--color-success);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--color-text-dim);
+            text-transform: uppercase;
+        }
+
+        .visualization {
+            background: var(--color-surface);
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        canvas {
+            width: 100%;
+            height: 400px;
+            background: var(--color-background);
+            border-radius: 8px;
+        }
+
+        .log-container {
+            background: var(--color-surface);
+            padding: 20px;
+            border-radius: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .log-entry {
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+
+        .log-info {
+            background: rgba(50, 130, 184, 0.2);
+            border-left: 3px solid var(--color-accent);
+        }
+
+        .log-success {
+            background: rgba(0, 217, 255, 0.2);
+            border-left: 3px solid var(--color-success);
+        }
+
+        .log-warning {
+            background: rgba(254, 202, 87, 0.2);
+            border-left: 3px solid var(--color-warning);
+        }
+
+        .log-error {
+            background: rgba(255, 107, 107, 0.2);
+            border-left: 3px solid var(--color-danger);
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-training {
+            background: var(--color-success);
+        }
+
+        .status-idle {
+            background: var(--color-text-dim);
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        h2 {
+            color: var(--color-accent);
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: var(--color-background);
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 15px 0;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛩️ Air-to-Air Combat RL Training System</h1>
+
+        <div class="controls">
+            <h2>Training Configuration</h2>
+            <div class="control-grid">
+                <div class="control-group">
+                    <label>Algorithm</label>
+                    <select id="algorithm">
+                        <option value="DQN">DQN (Deep Q-Network)</option>
+                        <option value="PPO" selected>PPO (Proximal Policy Optimization)</option>
+                        <option value="SAC">SAC (Soft Actor-Critic)</option>
+                        <option value="A2C">A2C (Advantage Actor-Critic)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Episodes</label>
+                    <input type="number" id="episodes" value="1000" min="100" max="100000">
+                </div>
+                <div class="control-group">
+                    <label>Learning Rate</label>
+                    <input type="number" id="learningRate" value="0.0003" step="0.0001" min="0.00001" max="0.01">
+                </div>
+                <div class="control-group">
+                    <label>Batch Size</label>
+                    <input type="number" id="batchSize" value="64" min="16" max="512" step="16">
+                </div>
+                <div class="control-group">
+                    <label>Combat Scenario</label>
+                    <select id="scenario">
+                        <option value="1v1">1v1 Dogfight</option>
+                        <option value="1v2">1v2 Defensive</option>
+                        <option value="2v2">2v2 Team Combat</option>
+                        <option value="bvr">BVR Engagement</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Reward Shaping</label>
+                    <select id="rewardType">
+                        <option value="dense">Dense (Frequent feedback)</option>
+                        <option value="sparse">Sparse (Win/Loss only)</option>
+                        <option value="shaped">Custom Shaped</option>
+                    </select>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn-primary" onclick="startTraining()">Start Training</button>
+                <button class="btn-stop" onclick="stopTraining()" disabled id="stopBtn">Stop Training</button>
+                <button class="btn-export" onclick="exportModel()">Export Model</button>
+                <button class="btn-primary" onclick="testAgent()">Test Agent</button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="episodeCount">0</div>
+                <div class="stat-label">Episodes Completed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="winRate">0%</div>
+                <div class="stat-label">Win Rate</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="avgReward">0.0</div>
+                <div class="stat-label">Avg Reward</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="bestScore">0</div>
+                <div class="stat-label">Best Score</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="trainingTime">0s</div>
+                <div class="stat-label">Training Time</div>
+            </div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%">
+                <span id="progressText">0%</span>
+            </div>
+        </div>
+
+        <div class="visualization">
+            <h2><span class="status-indicator" id="statusIndicator" class="status-idle"></span>Reward Curve</h2>
+            <canvas id="rewardChart"></canvas>
+        </div>
+
+        <div class="visualization">
+            <h2>Combat Arena (Live View)</h2>
+            <canvas id="combatArena"></canvas>
+        </div>
+
+        <div class="log-container" id="logContainer">
+            <h2>Training Log</h2>
+            <div id="logs"></div>
+        </div>
+    </div>
+
+    <script>
+        // Training state
+        let trainingState = {
+            isTraining: false,
+            episode: 0,
+            totalEpisodes: 0,
+            wins: 0,
+            losses: 0,
+            totalReward: 0,
+            rewards: [],
+            bestScore: 0,
+            startTime: null,
+            interval: null
+        };
+
+        // Combat simulation state
+        let combatState = {
+            agentX: 100,
+            agentY: 250,
+            agentAngle: 0,
+            enemyX: 700,
+            enemyY: 250,
+            enemyAngle: 180,
+            missiles: []
+        };
+
+        // Setup canvases
+        const rewardCtx = document.getElementById('rewardChart').getContext('2d');
+        const arenaCtx = document.getElementById('combatArena').getContext('2d');
+
+        function startTraining() {
+            if (trainingState.isTraining) return;
+
+            // Get configuration
+            const episodes = parseInt(document.getElementById('episodes').value);
+            const algorithm = document.getElementById('algorithm').value;
+            const scenario = document.getElementById('scenario').value;
+
+            // Reset state
+            trainingState = {
+                isTraining: true,
+                episode: 0,
+                totalEpisodes: episodes,
+                wins: 0,
+                losses: 0,
+                totalReward: 0,
+                rewards: [],
+                bestScore: 0,
+                startTime: Date.now(),
+                interval: null
+            };
+
+            // Update UI
+            document.getElementById('stopBtn').disabled = false;
+            document.querySelector('.btn-primary').disabled = true;
+            document.getElementById('statusIndicator').className = 'status-indicator status-training';
+
+            addLog('info', `Starting ${algorithm} training for ${scenario} scenario...`);
+            addLog('success', `Configuration: ${episodes} episodes, LR=${document.getElementById('learningRate').value}`);
+
+            // Start training simulation
+            trainingState.interval = setInterval(simulateTrainingStep, 100);
+        }
+
+        function stopTraining() {
+            if (!trainingState.isTraining) return;
+
+            clearInterval(trainingState.interval);
+            trainingState.isTraining = false;
+
+            document.getElementById('stopBtn').disabled = true;
+            document.querySelector('.btn-primary').disabled = false;
+            document.getElementById('statusIndicator').className = 'status-indicator status-idle';
+
+            addLog('warning', 'Training stopped by user');
+        }
+
+        function simulateTrainingStep() {
+            if (!trainingState.isTraining) return;
+
+            trainingState.episode++;
+
+            // Simulate reward (improves over time)
+            const progress = trainingState.episode / trainingState.totalEpisodes;
+            const baseReward = Math.random() * 100 - 50;
+            const improvementFactor = Math.pow(progress, 0.5) * 100;
+            const reward = baseReward + improvementFactor + Math.random() * 20;
+
+            trainingState.rewards.push(reward);
+            trainingState.totalReward += reward;
+
+            // Simulate win/loss
+            const winChance = 0.3 + progress * 0.6;
+            if (Math.random() < winChance) {
+                trainingState.wins++;
+            } else {
+                trainingState.losses++;
+            }
+
+            if (reward > trainingState.bestScore) {
+                trainingState.bestScore = reward;
+            }
+
+            // Update UI
+            updateStats();
+            updateRewardChart();
+            updateCombatArena();
+
+            // Log milestones
+            if (trainingState.episode % 100 === 0) {
+                const winRate = ((trainingState.wins / trainingState.episode) * 100).toFixed(1);
+                addLog('success', `Episode ${trainingState.episode}: Win rate ${winRate}%, Avg reward ${(trainingState.totalReward / trainingState.episode).toFixed(2)}`);
+            }
+
+            // Check completion
+            if (trainingState.episode >= trainingState.totalEpisodes) {
+                stopTraining();
+                addLog('success', '🎉 Training completed successfully!');
+                addLog('info', `Final win rate: ${((trainingState.wins / trainingState.episode) * 100).toFixed(1)}%`);
+            }
+        }
+
+        function updateStats() {
+            const episode = trainingState.episode;
+            const winRate = episode > 0 ? ((trainingState.wins / episode) * 100).toFixed(1) : 0;
+            const avgReward = episode > 0 ? (trainingState.totalReward / episode).toFixed(2) : 0;
+            const elapsed = Math.floor((Date.now() - trainingState.startTime) / 1000);
+
+            document.getElementById('episodeCount').textContent = episode;
+            document.getElementById('winRate').textContent = `${winRate}%`;
+            document.getElementById('avgReward').textContent = avgReward;
+            document.getElementById('bestScore').textContent = trainingState.bestScore.toFixed(1);
+            document.getElementById('trainingTime').textContent = `${elapsed}s`;
+
+            const progress = (episode / trainingState.totalEpisodes) * 100;
+            document.getElementById('progressFill').style.width = `${progress}%`;
+            document.getElementById('progressText').textContent = `${progress.toFixed(1)}%`;
+        }
+
+        function updateRewardChart() {
+            const width = rewardCtx.canvas.width;
+            const height = rewardCtx.canvas.height;
+
+            rewardCtx.clearRect(0, 0, width, height);
+
+            if (trainingState.rewards.length === 0) return;
+
+            // Calculate display range (last 100 episodes)
+            const displayCount = Math.min(100, trainingState.rewards.length);
+            const startIdx = Math.max(0, trainingState.rewards.length - displayCount);
+            const displayRewards = trainingState.rewards.slice(startIdx);
+
+            const maxReward = Math.max(...displayRewards, 100);
+            const minReward = Math.min(...displayRewards, -50);
+            const range = maxReward - minReward;
+
+            // Draw grid
+            rewardCtx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            rewardCtx.lineWidth = 1;
+            for (let i = 0; i <= 5; i++) {
+                const y = (height / 5) * i;
+                rewardCtx.beginPath();
+                rewardCtx.moveTo(0, y);
+                rewardCtx.lineTo(width, y);
+                rewardCtx.stroke();
+            }
+
+            // Draw reward line
+            rewardCtx.strokeStyle = '#00d9ff';
+            rewardCtx.lineWidth = 2;
+            rewardCtx.beginPath();
+
+            displayRewards.forEach((reward, idx) => {
+                const x = (idx / (displayCount - 1)) * width;
+                const normalizedReward = (reward - minReward) / range;
+                const y = height - (normalizedReward * height * 0.9 + height * 0.05);
+
+                if (idx === 0) {
+                    rewardCtx.moveTo(x, y);
+                } else {
+                    rewardCtx.lineTo(x, y);
+                }
+            });
+
+            rewardCtx.stroke();
+
+            // Draw moving average
+            if (displayRewards.length > 10) {
+                rewardCtx.strokeStyle = '#feca57';
+                rewardCtx.lineWidth = 2;
+                rewardCtx.beginPath();
+
+                for (let i = 9; i < displayRewards.length; i++) {
+                    const windowRewards = displayRewards.slice(i - 9, i + 1);
+                    const avg = windowRewards.reduce((a, b) => a + b, 0) / windowRewards.length;
+                    const x = (i / (displayCount - 1)) * width;
+                    const normalizedAvg = (avg - minReward) / range;
+                    const y = height - (normalizedAvg * height * 0.9 + height * 0.05);
+
+                    if (i === 9) {
+                        rewardCtx.moveTo(x, y);
+                    } else {
+                        rewardCtx.lineTo(x, y);
+                    }
+                }
+
+                rewardCtx.stroke();
+            }
+
+            // Draw labels
+            rewardCtx.fillStyle = '#95a5a6';
+            rewardCtx.font = '12px monospace';
+            rewardCtx.fillText(`Max: ${maxReward.toFixed(0)}`, 10, 15);
+            rewardCtx.fillText(`Min: ${minReward.toFixed(0)}`, 10, height - 5);
+        }
+
+        function updateCombatArena() {
+            const width = arenaCtx.canvas.width;
+            const height = arenaCtx.canvas.height;
+
+            arenaCtx.clearRect(0, 0, width, height);
+
+            // Update positions (simulate movement)
+            combatState.agentAngle += (Math.random() - 0.5) * 10;
+            combatState.enemyAngle += (Math.random() - 0.5) * 10;
+
+            const agentSpeed = 2 + Math.random() * 3;
+            const enemySpeed = 2 + Math.random() * 3;
+
+            combatState.agentX += Math.cos(combatState.agentAngle * Math.PI / 180) * agentSpeed;
+            combatState.agentY += Math.sin(combatState.agentAngle * Math.PI / 180) * agentSpeed;
+            combatState.enemyX += Math.cos(combatState.enemyAngle * Math.PI / 180) * enemySpeed;
+            combatState.enemyY += Math.sin(combatState.enemyAngle * Math.PI / 180) * enemySpeed;
+
+            // Wrap around
+            combatState.agentX = (combatState.agentX + width) % width;
+            combatState.agentY = (combatState.agentY + height) % height;
+            combatState.enemyX = (combatState.enemyX + width) % width;
+            combatState.enemyY = (combatState.enemyY + height) % height;
+
+            // Draw grid
+            arenaCtx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            arenaCtx.lineWidth = 1;
+            for (let i = 0; i <= 10; i++) {
+                arenaCtx.beginPath();
+                arenaCtx.moveTo((width / 10) * i, 0);
+                arenaCtx.lineTo((width / 10) * i, height);
+                arenaCtx.stroke();
+                arenaCtx.beginPath();
+                arenaCtx.moveTo(0, (height / 10) * i);
+                arenaCtx.lineTo(width, (height / 10) * i);
+                arenaCtx.stroke();
+            }
+
+            // Draw agent (friendly - cyan)
+            drawAircraft(arenaCtx, combatState.agentX, combatState.agentY, combatState.agentAngle, '#00d9ff');
+
+            // Draw enemy (hostile - red)
+            drawAircraft(arenaCtx, combatState.enemyX, combatState.enemyY, combatState.enemyAngle, '#ff6b6b');
+
+            // Draw engagement line
+            arenaCtx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            arenaCtx.lineWidth = 1;
+            arenaCtx.setLineDash([5, 5]);
+            arenaCtx.beginPath();
+            arenaCtx.moveTo(combatState.agentX, combatState.agentY);
+            arenaCtx.lineTo(combatState.enemyX, combatState.enemyY);
+            arenaCtx.stroke();
+            arenaCtx.setLineDash([]);
+
+            // Draw distance
+            const distance = Math.sqrt(
+                Math.pow(combatState.enemyX - combatState.agentX, 2) +
+                Math.pow(combatState.enemyY - combatState.agentY, 2)
+            );
+            arenaCtx.fillStyle = '#eaeaea';
+            arenaCtx.font = '14px monospace';
+            arenaCtx.fillText(`Range: ${(distance / 10).toFixed(1)} km`, 10, 20);
+        }
+
+        function drawAircraft(ctx, x, y, angle, color) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle * Math.PI / 180);
+
+            // Aircraft body
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(15, 0);
+            ctx.lineTo(-10, -8);
+            ctx.lineTo(-10, 8);
+            ctx.closePath();
+            ctx.fill();
+
+            // Wings
+            ctx.beginPath();
+            ctx.moveTo(-5, -8);
+            ctx.lineTo(-5, -15);
+            ctx.lineTo(0, -12);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(-5, 8);
+            ctx.lineTo(-5, 15);
+            ctx.lineTo(0, 12);
+            ctx.closePath();
+            ctx.fill();
+
+            // Cockpit
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(5, 0, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function addLog(type, message) {
+            const logsDiv = document.getElementById('logs');
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            const timestamp = new Date().toLocaleTimeString();
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            logsDiv.insertBefore(logEntry, logsDiv.firstChild);
+
+            // Keep only last 50 logs
+            while (logsDiv.children.length > 50) {
+                logsDiv.removeChild(logsDiv.lastChild);
+            }
+        }
+
+        function exportModel() {
+            const algorithm = document.getElementById('algorithm').value;
+            const scenario = document.getElementById('scenario').value;
+            const winRate = trainingState.episode > 0 ? 
+                ((trainingState.wins / trainingState.episode) * 100).toFixed(1) : 0;
+
+            const modelData = {
+                algorithm: algorithm,
+                scenario: scenario,
+                episodes: trainingState.episode,
+                winRate: winRate,
+                avgReward: trainingState.episode > 0 ? 
+                    (trainingState.totalReward / trainingState.episode).toFixed(2) : 0,
+                bestScore: trainingState.bestScore.toFixed(2),
+                timestamp: new Date().toISOString(),
+                hyperparameters: {
+                    learningRate: document.getElementById('learningRate').value,
+                    batchSize: document.getElementById('batchSize').value,
+                    rewardType: document.getElementById('rewardType').value
+                }
+            };
+
+            const blob = new Blob([JSON.stringify(modelData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `air_combat_${algorithm}_${scenario}_${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            addLog('success', `Model exported: ${a.download}`);
+        }
+
+        function testAgent() {
+            addLog('info', 'Starting agent test run...');
+            const testWin = Math.random() > 0.3;
+            setTimeout(() => {
+                if (testWin) {
+                    addLog('success', '✓ Test complete: Agent won the engagement!');
+                } else {
+                    addLog('warning', '✗ Test complete: Agent lost the engagement');
+                }
+            }, 2000);
+        }
+
+        // Initialize
+        addLog('info', 'Air-to-Air Combat RL Training System initialized');
+        addLog('info', 'Ready to train. Configure parameters and click "Start Training"');
+
+        // Start arena animation
+        setInterval(() => {
+            if (!trainingState.isTraining) {
+                updateCombatArena();
+            }
+        }, 50);
+    </script>
+</body>
+</html>
